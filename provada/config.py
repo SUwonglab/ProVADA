@@ -9,8 +9,9 @@ Two things worth knowing when writing a config:
 - Every component parameter is a declared field on a discriminated-union
   variant, so a typo or an out-of-range value fails at config load with a
   field-tree error rather than surfacing deep inside a run.
-- Each union's discriminator (``generator_type``, ``sampler_type``, ...) selects
-  exactly one variant, so only that variant's fields are accepted.
+- Each union's tag (``generator_type``, ``schedule_type``) selects exactly one
+  variant, so only that variant's fields are accepted. The tag is a
+  ``ClassVar`` on the variant, not a field.
 
 Runtime values that components need but configs must not supply (sequence length,
 fixed positions, total iteration count) are injected by the sampler, not declared
@@ -108,8 +109,8 @@ class GeneratorVariant(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     def kwargs(self) -> Dict[str, Any]:
-        """Return generation keyword arguments, excluding the discriminator."""
-        return self.model_dump(exclude={"generator_type"})
+        """Return generation keyword arguments (the tag is a ClassVar, so not dumped)."""
+        return self.model_dump()
 
 
 class _MaskedModelGeneratorConfig(GeneratorVariant):
@@ -141,7 +142,7 @@ class _MaskedModelGeneratorConfig(GeneratorVariant):
 class ESM3GeneratorConfig(_MaskedModelGeneratorConfig):
     """ESM3 masked-infilling generator."""
 
-    generator_type: Literal["esm3"] = "esm3"
+    generator_type: ClassVar[str] = "esm3"
     model_checkpoint: str = Field(
         default="esm3_sm_open_v1", description="ESM3 weights to load."
     )
@@ -150,7 +151,7 @@ class ESM3GeneratorConfig(_MaskedModelGeneratorConfig):
 class ESM2GeneratorConfig(_MaskedModelGeneratorConfig):
     """ESM2 masked-infilling generator."""
 
-    generator_type: Literal["esm2"] = "esm2"
+    generator_type: ClassVar[str] = "esm2"
     model_checkpoint: str = Field(
         default="esm2_t33_650M_UR50D", description="ESM2 weights to load."
     )
@@ -176,13 +177,13 @@ class _MPNNFamilyConfig(GeneratorVariant):
 class MPNNGeneratorConfig(_MPNNFamilyConfig):
     """ProteinMPNN with the original weight set, through the JAX toolkit."""
 
-    generator_type: Literal["mpnn"] = "mpnn"
+    generator_type: ClassVar[str] = "mpnn"
 
 
 class SolubleMPNNGeneratorConfig(_MPNNFamilyConfig):
     """ProteinMPNN with the soluble-protein weight set, through the JAX toolkit."""
 
-    generator_type: Literal["soluble_mpnn"] = "soluble_mpnn"
+    generator_type: ClassVar[str] = "soluble_mpnn"
 
 
 class AbMPNNGeneratorConfig(_MPNNFamilyConfig):
@@ -191,7 +192,7 @@ class AbMPNNGeneratorConfig(_MPNNFamilyConfig):
     AbMPNN loads through ColabDesign, so it has no PyTorch counterpart.
     """
 
-    generator_type: Literal["abmpnn"] = "abmpnn"
+    generator_type: ClassVar[str] = "abmpnn"
 
 
 class MPNNPytorchGeneratorConfig(_MPNNFamilyConfig):
@@ -202,13 +203,13 @@ class MPNNPytorchGeneratorConfig(_MPNNFamilyConfig):
     positions, so it does not produce the same designs.
     """
 
-    generator_type: Literal["mpnn_pytorch"] = "mpnn_pytorch"
+    generator_type: ClassVar[str] = "mpnn_pytorch"
 
 
 class SolubleMPNNPytorchGeneratorConfig(_MPNNFamilyConfig):
     """solubleMPNN through the PyTorch toolkit."""
 
-    generator_type: Literal["soluble_mpnn_pytorch"] = "soluble_mpnn_pytorch"
+    generator_type: ClassVar[str] = "soluble_mpnn_pytorch"
 
 
 class _CalibyFamilyConfig(GeneratorVariant):
@@ -230,19 +231,19 @@ class _CalibyFamilyConfig(GeneratorVariant):
 class CalibyGeneratorConfig(_CalibyFamilyConfig):
     """Caliby inverse-folding generator."""
 
-    generator_type: Literal["caliby"] = "caliby"
+    generator_type: ClassVar[str] = "caliby"
 
 
 class SolubleCalibyGeneratorConfig(_CalibyFamilyConfig):
     """Caliby with the soluble-protein weight set."""
 
-    generator_type: Literal["soluble_caliby"] = "soluble_caliby"
+    generator_type: ClassVar[str] = "soluble_caliby"
 
 
 class RandomGeneratorConfig(GeneratorVariant):
     """Codon-scheme random infilling, for baselines and tests."""
 
-    generator_type: Literal["random"] = "random"
+    generator_type: ClassVar[str] = "random"
     codon_scheme: str = "NNN"
 
 
@@ -294,21 +295,21 @@ class ScheduleVariant(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     def kwargs(self) -> Dict[str, Any]:
-        """Return constructor keyword arguments, excluding the discriminator."""
-        return self.model_dump(exclude={"schedule_type"})
+        """Return constructor keyword arguments (the tag is a ClassVar, so not dumped)."""
+        return self.model_dump()
 
 
 class ConstantScheduleConfig(ScheduleVariant):
     """Hold a single value for every iteration."""
 
-    schedule_type: Literal["constant"] = "constant"
+    schedule_type: ClassVar[str] = "constant"
     value: float
 
 
 class LinearScheduleConfig(ScheduleVariant):
     """Interpolate linearly from ``start_value`` to ``stop_value``."""
 
-    schedule_type: Literal["linear"] = "linear"
+    schedule_type: ClassVar[str] = "linear"
     start_value: float
     stop_value: float
 
@@ -316,7 +317,7 @@ class LinearScheduleConfig(ScheduleVariant):
 class GeometricScheduleConfig(ScheduleVariant):
     """Interpolate geometrically from ``start_value`` to ``stop_value``."""
 
-    schedule_type: Literal["geometric"] = "geometric"
+    schedule_type: ClassVar[str] = "geometric"
     start_value: float = Field(gt=0.0)
     stop_value: float = Field(gt=0.0)
 
@@ -324,7 +325,7 @@ class GeometricScheduleConfig(ScheduleVariant):
 class PowerScheduleConfig(ScheduleVariant):
     """Interpolate as ``start + (stop - start) * frac**alpha``."""
 
-    schedule_type: Literal["power"] = "power"
+    schedule_type: ClassVar[str] = "power"
     start_value: float
     stop_value: float
     alpha: float = Field(gt=0.0)

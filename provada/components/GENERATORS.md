@@ -150,7 +150,7 @@ the parameters `_generate()` accepts:
 class MyCustomGeneratorConfig(GeneratorVariant):
     """One-line description of what this generator does."""
 
-    generator_type: Literal["my_custom_generator"] = "my_custom_generator"
+    generator_type: ClassVar[str] = "my_custom_generator"
     temperature: float = Field(default=0.8, gt=0.0)
 ```
 
@@ -281,7 +281,7 @@ Declare its config variant in `provada/config.py`:
 class HydrophobicRandomGeneratorConfig(GeneratorVariant):
     """Random infilling biased toward hydrophobic residues."""
 
-    generator_type: Literal["hydrophobic_random"] = "hydrophobic_random"
+    generator_type: ClassVar[str] = "hydrophobic_random"
     hydrophobic_bias: float = Field(default=0.7, ge=0.0, le=1.0)
 ```
 
