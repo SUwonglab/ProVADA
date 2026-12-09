@@ -1,11 +1,11 @@
-proto_tools @ git+https://github.com/evo-design/proto-tools.git@main
+proto-bio==0.1.9
 numpy
 torch
 pandas
 pytest
 scikit-learn~=1.7.2
 coloredlogs
-onefig>=0.1.2
+onefig==0.1.5
 pydantic>=2.7
 biotite
 levenshtein
